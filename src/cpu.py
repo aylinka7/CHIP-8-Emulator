@@ -93,6 +93,8 @@ class Chip8:
                 self.pc = (self.pc + 2) & 0xFFF
         elif first == 0xB:                        # jump to NNN + V0
             self.pc = (nnn + self.V[0]) & 0xFFF
+        elif first == 0x8:                        # register arithmetic/logic
+            self.op_8(x, y, n, opcode)
         else:
             raise NotImplementedError(f"Opcode {opcode:04X} at PC={pc_before:04X}")
         
@@ -117,6 +119,42 @@ class Chip8:
                     self.display[idx] ^= 1        # XOR onto the screen
         self.V[0xF] = collision                   # flag written last
         self.draw_flag = True
+    
+    def op_8(self, x, y, n, opcode):
+        V = self.V
+        if n == 0x0:                              # VX = VY
+            V[x] = V[y]
+        elif n == 0x1:                            # OR, then VF = 0
+            V[x] = V[x] | V[y]
+            V[0xF] = 0
+        elif n == 0x2:                            # AND, then VF = 0
+            V[x] = V[x] & V[y]
+            V[0xF] = 0
+        elif n == 0x3:                            # XOR, then VF = 0
+            V[x] = V[x] ^ V[y]
+            V[0xF] = 0
+        elif n == 0x4:                            # add with carry
+            total = V[x] + V[y]
+            V[x] = total & 0xFF
+            V[0xF] = 1 if total > 255 else 0
+        elif n == 0x5:                            # VX = VX - VY
+            flag = 1 if V[x] >= V[y] else 0       # 1 = no borrow
+            V[x] = (V[x] - V[y]) & 0xFF
+            V[0xF] = flag
+        elif n == 0x6:                            # VX = VY >> 1
+            vy = V[y]
+            V[x] = vy >> 1
+            V[0xF] = vy & 1
+        elif n == 0x7:                            # VX = VY - VX
+            flag = 1 if V[y] >= V[x] else 0
+            V[x] = (V[y] - V[x]) & 0xFF
+            V[0xF] = flag
+        elif n == 0xE:                            # VX = VY << 1
+            vy = V[y]
+            V[x] = (vy << 1) & 0xFF
+            V[0xF] = (vy >> 7) & 1
+        else:
+            raise NotImplementedError(f"Opcode {opcode:04X}")
 
 
 if __name__ == "__main__":
