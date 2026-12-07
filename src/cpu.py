@@ -67,8 +67,32 @@ class Chip8:
             self.V[x] = (self.V[x] + nn) & 0xFF
         elif first == 0xA:                        # I = NNN
             self.I = nnn
+        elif first == 0xD:                        # draw sprite
+            self.op_draw(x, y, n)
         else:
             raise NotImplementedError(f"Opcode {opcode:04X} at PC={pc_before:04X}")
+        
+        
+    def op_draw(self, x, y, n):
+        px = self.V[x] % DISPLAY_WIDTH            # start position wraps
+        py = self.V[y] % DISPLAY_HEIGHT
+        collision = 0
+        for row in range(n):
+            sy = py + row
+            if sy >= DISPLAY_HEIGHT:              # clip at the bottom
+                break
+            sprite_byte = self.memory[(self.I + row) & 0xFFF]
+            for col in range(8):
+                sx = px + col
+                if sx >= DISPLAY_WIDTH:           # clip at the right edge
+                    break
+                if sprite_byte & (0x80 >> col):   # is this sprite bit set?
+                    idx = sy * DISPLAY_WIDTH + sx
+                    if self.display[idx] == 1:
+                        collision = 1             # a lit pixel gets erased
+                    self.display[idx] ^= 1        # XOR onto the screen
+        self.V[0xF] = collision                   # flag written last
+        self.draw_flag = True
 
 
 if __name__ == "__main__":
