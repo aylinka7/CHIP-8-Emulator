@@ -64,6 +64,7 @@ def main():
     except pygame.error:
         beep = None   # no audio device available; run silently
     beeping = False
+    paused = False
 
     running = True
     while running:
@@ -74,16 +75,28 @@ def main():
                 chip.keys[KEY_MAP[event.key]] = True
             elif event.type == pygame.KEYUP and event.key in KEY_MAP:
                 chip.keys[KEY_MAP[event.key]] = False
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                paused = not paused
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_n:
+                if paused:
+                    chip.step()
+                    draw(screen, chip)   # show the effect even if draw_flag wasn't set
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE:
+                chip = Chip8()
+                chip.load_rom(args.rom)
+                chip.trace = args.trace
+                paused = False
 
-        for _ in range(args.steps_per_frame):
-            chip.step()
-        chip.tick_timers()
+        if not paused:
+            for _ in range(args.steps_per_frame):
+                chip.step()
+            chip.tick_timers()
 
         if chip.draw_flag:
             draw(screen, chip)
 
         if beep is not None:
-            should_beep = chip.sound_timer > 0
+            should_beep = chip.sound_timer > 0 and not paused
             if should_beep and not beeping:
                 beep.play(loops=-1)
             elif not should_beep and beeping:
