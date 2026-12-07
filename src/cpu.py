@@ -1,5 +1,7 @@
 from font import FONT
 
+import random
+
 MEMORY_SIZE = 4096
 FONT_START = 0x050
 PROGRAM_START = 0x200
@@ -33,6 +35,40 @@ class Chip8:
             raise ValueError(f"ROM too large: {len(data)} bytes")
         for i, byte in enumerate(data):
             self.memory[PROGRAM_START + i] = byte
+    
+    def step(self):
+        # FETCH: join two bytes (high byte first) into one 16-bit opcode
+        opcode = (self.memory[self.pc] << 8) | self.memory[(self.pc + 1) & 0xFFF]
+        pc_before = self.pc
+        self.pc = (self.pc + 2) & 0xFFF   # advance BEFORE executing
+
+        # DECODE: split the opcode into fields with shifts and masks
+        x   = (opcode >> 8) & 0xF
+        y   = (opcode >> 4) & 0xF
+        n   = opcode & 0xF
+        nn  = opcode & 0xFF
+        nnn = opcode & 0xFFF
+
+        if self.trace:
+            regs = " ".join(f"{v:02X}" for v in self.V)
+            print(f"PC={pc_before:04X} OP={opcode:04X} I={self.I:04X} V=[{regs}]")
+
+        # EXECUTE: choose by the first nibble
+        first = opcode >> 12
+        if first == 0x0:
+            if opcode == 0x00E0:                  # clear screen
+                self.display = [0] * (DISPLAY_WIDTH * DISPLAY_HEIGHT)
+                self.draw_flag = True
+        elif first == 0x1:                        # jump
+            self.pc = nnn
+        elif first == 0x6:                        # VX = NN
+            self.V[x] = nn
+        elif first == 0x7:                        # VX += NN, no flag
+            self.V[x] = (self.V[x] + nn) & 0xFF
+        elif first == 0xA:                        # I = NNN
+            self.I = nnn
+        else:
+            raise NotImplementedError(f"Opcode {opcode:04X} at PC={pc_before:04X}")
 
 
 if __name__ == "__main__":
