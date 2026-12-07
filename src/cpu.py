@@ -95,6 +95,12 @@ class Chip8:
             self.pc = (nnn + self.V[0]) & 0xFFF
         elif first == 0x8:                        # register arithmetic/logic
             self.op_8(x, y, n, opcode)
+        elif first == 0xC:                        # VX = random AND NN
+            self.V[x] = random.randint(0, 255) & nn
+        elif first == 0xE:                        # key skips
+            self.op_e(x, nn, opcode)
+        elif first == 0xF:                        # timers, memory, font, BCD
+            self.op_f(x, nn, opcode)
         else:
             raise NotImplementedError(f"Opcode {opcode:04X} at PC={pc_before:04X}")
         
@@ -155,6 +161,56 @@ class Chip8:
             V[0xF] = (vy >> 7) & 1
         else:
             raise NotImplementedError(f"Opcode {opcode:04X}")
+    def op_e(self, x, nn, opcode):
+        key = self.V[x] & 0xF
+        if nn == 0x9E:                            # skip if key VX is pressed
+            if self.keys[key]:
+                self.pc = (self.pc + 2) & 0xFFF
+        elif nn == 0xA1:                          # skip if key VX is not pressed
+            if not self.keys[key]:
+                self.pc = (self.pc + 2) & 0xFFF
+        else:
+            raise NotImplementedError(f"Opcode {opcode:04X}")
+
+    def op_f(self, x, nn, opcode):
+        V = self.V
+        if nn == 0x07:                            # VX = delay timer
+            V[x] = self.delay_timer
+        elif nn == 0x0A:                          # wait for a key press
+            for k in range(16):
+                if self.keys[k]:
+                    V[x] = k
+                    return
+            self.pc = (self.pc - 2) & 0xFFF       # no key: repeat this instruction
+        elif nn == 0x15:                          # delay timer = VX
+            self.delay_timer = V[x]
+        elif nn == 0x18:                          # sound timer = VX
+            self.sound_timer = V[x]
+        elif nn == 0x1E:                          # I = I + VX
+            self.I = (self.I + V[x]) & 0xFFF
+        elif nn == 0x29:                          # I = font address of digit VX
+            self.I = FONT_START + (V[x] & 0xF) * 5
+        elif nn == 0x33:                          # decimal digits of VX at I, I+1, I+2
+            v = V[x]
+            self.memory[self.I & 0xFFF] = v // 100
+            self.memory[(self.I + 1) & 0xFFF] = (v // 10) % 10
+            self.memory[(self.I + 2) & 0xFFF] = v % 10
+        elif nn == 0x55:                          # store V0..VX at I
+            for i in range(x + 1):
+                self.memory[(self.I + i) & 0xFFF] = V[i]
+            self.I = (self.I + x + 1) & 0xFFF     # original CHIP-8 behaviour
+        elif nn == 0x65:                          # load V0..VX from I
+            for i in range(x + 1):
+                V[i] = self.memory[(self.I + i) & 0xFFF]
+            self.I = (self.I + x + 1) & 0xFFF
+        else:
+            raise NotImplementedError(f"Opcode {opcode:04X}")
+
+    def tick_timers(self):
+        if self.delay_timer > 0:
+            self.delay_timer -= 1
+        if self.sound_timer > 0:
+            self.sound_timer -= 1
 
 
 if __name__ == "__main__":
