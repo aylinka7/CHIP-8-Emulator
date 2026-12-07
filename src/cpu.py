@@ -59,6 +59,11 @@ class Chip8:
             if opcode == 0x00E0:                  # clear screen
                 self.display = [0] * (DISPLAY_WIDTH * DISPLAY_HEIGHT)
                 self.draw_flag = True
+            elif opcode == 0x00EE:                # return from subroutine
+                if not self.stack:
+                    raise RuntimeError(f"Stack underflow at PC={pc_before:04X}")
+                self.pc = self.stack.pop()
+            # any other 0NNN is ignored (per the project sheet)
         elif first == 0x1:                        # jump
             self.pc = nnn
         elif first == 0x6:                        # VX = NN
@@ -69,6 +74,25 @@ class Chip8:
             self.I = nnn
         elif first == 0xD:                        # draw sprite
             self.op_draw(x, y, n)
+        elif first == 0x2:                        # call subroutine
+            if len(self.stack) >= 16:
+                raise RuntimeError(f"Stack overflow at PC={pc_before:04X}")
+            self.stack.append(self.pc)            # pc already points to the NEXT instruction
+            self.pc = nnn
+        elif first == 0x3:                        # skip if VX == NN
+            if self.V[x] == nn:
+                self.pc = (self.pc + 2) & 0xFFF
+        elif first == 0x4:                        # skip if VX != NN
+            if self.V[x] != nn:
+                self.pc = (self.pc + 2) & 0xFFF
+        elif first == 0x5:                        # skip if VX == VY
+            if self.V[x] == self.V[y]:
+                self.pc = (self.pc + 2) & 0xFFF
+        elif first == 0x9:                        # skip if VX != VY
+            if self.V[x] != self.V[y]:
+                self.pc = (self.pc + 2) & 0xFFF
+        elif first == 0xB:                        # jump to NNN + V0
+            self.pc = (nnn + self.V[0]) & 0xFFF
         else:
             raise NotImplementedError(f"Opcode {opcode:04X} at PC={pc_before:04X}")
         
