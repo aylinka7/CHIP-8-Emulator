@@ -163,6 +163,10 @@ class Chip8:
             r = V[y] & 7                          # read VY first (X may equal Y)
             V[x] = ((V[x] << r) | (V[x] >> (8 - r))) & 0xFF
             # VF is deliberately NOT modified
+        elif n == 0xA:                            # TEAM C: rotate VX left by (VY & 7)
+            r = V[y] & 7                          # read VY first (X may equal Y)
+            V[x] = ((V[x] << r) | (V[x] >> (8 - r))) & 0xFF
+            # VF is deliberately NOT modified
         else:
             raise NotImplementedError(f"Opcode {opcode:04X}")
     def op_e(self, x, nn, opcode):
