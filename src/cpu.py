@@ -22,6 +22,9 @@ class Chip8:
         self.keys = [False] * 16               # keypad state
         self.draw_flag = False                 # tells the window to redraw
         self.trace = False                     # print each instruction if True
+        self.instruction_count = 0             # total instructions executed
+        self.opcode_counts = {}                # opcode -> times executed
+        self.address_log = []                  # pc of each fetched instruction
         self.load_font()
 
     def load_font(self):
@@ -41,6 +44,11 @@ class Chip8:
         opcode = (self.memory[self.pc] << 8) | self.memory[(self.pc + 1) & 0xFFF]
         pc_before = self.pc
         self.pc = (self.pc + 2) & 0xFFF   # advance BEFORE executing
+
+        # INSTRUMENTATION: for the Week 3 instruction mix and address traces
+        self.instruction_count += 1
+        self.opcode_counts[opcode] = self.opcode_counts.get(opcode, 0) + 1
+        self.address_log.append(pc_before)
 
         # DECODE: split the opcode into fields with shifts and masks
         x   = (opcode >> 8) & 0xF
