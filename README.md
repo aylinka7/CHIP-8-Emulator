@@ -90,6 +90,14 @@ Run any test with `py src\viewer.py <path>`.
 - `roms/`: test ROMs and games
 - `tests/`: our 8XYA test programs and explanation
 
+## Analysis games (Week 3)
+- `roms/superpong.ch8`: ball and paddle, collision-heavy
+- `roms/spacejam.ch8`: sprite-heavy action
+- `roms/snake.ch8`: logic and arithmetic
+
+Each is run for 2 emulated minutes (7200 frames at 60 FPS) with the same
+steps-per-frame setting.
+
 ## Credits
 - Test ROMs: Timendus chip8-test-suite
 - Games: John Earnest's CHIP-8 Archive
