@@ -1,5 +1,7 @@
-import sys
+import argparse
+
 import pygame
+
 from cpu import Chip8
 
 SCALE = 10
@@ -15,12 +17,32 @@ KEY_MAP = {
 }
 
 
+def draw(screen, chip):
+    screen.fill(BG)
+    for i, pixel in enumerate(chip.display):
+        if pixel:
+            x, y = i % 64, i // 64
+            pygame.draw.rect(screen, FG, (x * SCALE, y * SCALE, SCALE, SCALE))
+    pygame.display.flip()
+    chip.draw_flag = False
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("rom")
+    parser.add_argument("--steps-per-frame", type=int, default=11)
+    parser.add_argument("--trace", action="store_true")
+    args = parser.parse_args()
+
     chip = Chip8()
-    chip.load_rom(sys.argv[1])
+    chip.load_rom(args.rom)
+    chip.trace = args.trace
+
     pygame.init()
     screen = pygame.display.set_mode((64 * SCALE, 32 * SCALE))
+    pygame.display.set_caption(args.rom)
     clock = pygame.time.Clock()
+
     running = True
     while running:
         for event in pygame.event.get():
@@ -30,17 +52,17 @@ def main():
                 chip.keys[KEY_MAP[event.key]] = True
             elif event.type == pygame.KEYUP and event.key in KEY_MAP:
                 chip.keys[KEY_MAP[event.key]] = False
-        for _ in range(11):                   # about 11 instructions per frame
+
+        for _ in range(args.steps_per_frame):
             chip.step()
         chip.tick_timers()
-        screen.fill(BG)
-        for i, p in enumerate(chip.display):
-            if p:
-                x, y = i % 64, i // 64
-                pygame.draw.rect(screen, FG, (x * SCALE, y * SCALE, SCALE, SCALE))
-        pygame.display.flip()
+
+        if chip.draw_flag:
+            draw(screen, chip)
+
         clock.tick(60)
     pygame.quit()
 
 
-main()
+if __name__ == "__main__":
+    main()
