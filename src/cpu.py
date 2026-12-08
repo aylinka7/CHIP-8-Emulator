@@ -25,6 +25,10 @@ class Chip8:
         self.instruction_count = 0             # total instructions executed
         self.opcode_counts = {}                # opcode -> times executed
         self.address_log = []                  # pc of each fetched instruction
+        self.taken_count = 0                   # taken jumps, calls, returns, skips
+        self.stall_count = 0                   # load-use stalls (pipeline estimate)
+        self.prev_loaded = set()               # registers loaded by the previous instruction
+        self.mem_trace = []                    # every memory address accessed (for the cache)
         self.load_font()
 
     def load_font(self):
@@ -49,6 +53,16 @@ class Chip8:
         self.instruction_count += 1
         self.opcode_counts[opcode] = self.opcode_counts.get(opcode, 0) + 1
         self.address_log.append(pc_before)
+        # instruction fetch reads two bytes
+        self.mem_trace.append(pc_before)
+        self.mem_trace.append(pc_before + 1)
+        # load-use stall: reads a register that the previous instruction loaded
+        if self.prev_loaded & self._sources(opcode):
+            self.stall_count += 1
+        if (opcode & 0xF0FF) == 0xF065:        # FX65 loads V0..VX from memory
+            self.prev_loaded = set(range(((opcode >> 8) & 0xF) + 1))
+        else:
+            self.prev_loaded = set()
 
         # DECODE: split the opcode into fields with shifts and masks
         x   = (opcode >> 8) & 0xF
@@ -112,6 +126,12 @@ class Chip8:
         else:
             raise NotImplementedError(f"Opcode {opcode:04X} at PC={pc_before:04X}")
         
+        # taken jumps, calls, returns and skips (pipeline estimate)
+        if first in (0x1, 0x2, 0xB) or opcode == 0x00EE:
+            self.taken_count += 1
+        elif first in (0x3, 0x4, 0x5, 0x9, 0xE) and self.pc != (pc_before + 2) & 0xFFF:
+            self.taken_count += 1
+        
         
     def op_draw(self, x, y, n):
         px = self.V[x] % DISPLAY_WIDTH            # start position wraps
@@ -122,6 +142,7 @@ class Chip8:
             if sy >= DISPLAY_HEIGHT:              # clip at the bottom
                 break
             sprite_byte = self.memory[(self.I + row) & 0xFFF]
+            self.mem_trace.append((self.I + row) & 0xFFF)
             for col in range(8):
                 sx = px + col
                 if sx >= DISPLAY_WIDTH:           # clip at the right edge
@@ -204,14 +225,17 @@ class Chip8:
             self.I = FONT_START + (V[x] & 0xF) * 5
         elif nn == 0x33:                          # decimal digits of VX at I, I+1, I+2
             v = V[x]
+            self.mem_trace.extend([self.I & 0xFFF, (self.I + 1) & 0xFFF, (self.I + 2) & 0xFFF])
             self.memory[self.I & 0xFFF] = v // 100
             self.memory[(self.I + 1) & 0xFFF] = (v // 10) % 10
             self.memory[(self.I + 2) & 0xFFF] = v % 10
-        elif nn == 0x55:                          # store V0..VX at I
+        elif nn == 0x55:
+            self.mem_trace.extend((self.I + i) & 0xFFF for i in range(x + 1))# store V0..VX at I
             for i in range(x + 1):
                 self.memory[(self.I + i) & 0xFFF] = V[i]
             self.I = (self.I + x + 1) & 0xFFF     # original CHIP-8 behaviour
-        elif nn == 0x65:                          # load V0..VX from I
+        elif nn == 0x65:
+            self.mem_trace.extend((self.I + i) & 0xFFF for i in range(x + 1))# load V0..VX from I
             for i in range(x + 1):
                 V[i] = self.memory[(self.I + i) & 0xFFF]
             self.I = (self.I + x + 1) & 0xFFF
@@ -223,6 +247,27 @@ class Chip8:
             self.delay_timer -= 1
         if self.sound_timer > 0:
             self.sound_timer -= 1
+            
+    def _sources(self, op):
+        """Registers this instruction reads (for load-use stall detection)."""
+        first = op >> 12
+        x = (op >> 8) & 0xF
+        y = (op >> 4) & 0xF
+        n = op & 0xF
+        nn = op & 0xFF
+        if first in (3, 4, 7, 0xE):
+            return {x}
+        if first in (5, 9, 0xD):
+            return {x, y}
+        if first == 8:
+            return {y} if n in (0, 6, 0xE) else {x, y}
+        if first == 0xB:
+            return {0}
+        if first == 0xF and nn in (0x15, 0x18, 0x1E, 0x29, 0x33):
+            return {x}
+        if first == 0xF and nn == 0x55:
+            return set(range(x + 1))
+        return set()
 
 
 if __name__ == "__main__":
