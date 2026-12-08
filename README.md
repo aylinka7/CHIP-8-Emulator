@@ -2,18 +2,90 @@
 COMP 3021 Computer Architecture, Fall 2026
 
 ## Team
-- Adinai Temirbekova: CPU, instruction/CPI/pipeline analysis
-- Aylin: console/I-O, cache analysis
+- Adinai Temirbekova: CPU (fetch, decode, execute), instruction, CPI and pipeline analysis
+- Aylin: console and I/O (window, keyboard, sound, pause/step/reset), cache analysis
 
 ## How to run
-(to be filled in)
+Requires Python 3 and pygame (`py -m pip install pygame`).
+
+`py src\viewer.py roms\superpong.ch8`
+
+Options:
+- `--steps-per-frame N`: CPU instructions executed per frame (project sheet: about 10 to 12)
+- `--trace`: print every executed instruction
+
+The window is 640x320: each CHIP-8 pixel is a 10x10 square, drawn in cyan on black.
+The program runs at 60 frames per second and both timers tick once per frame.
 
 ## Controls
-(to be filled in)
+Keyboard to CHIP-8 key:
 
-## Design decisions
-- 8XYA: VX = VX rotated left by (VY AND 7); VF unchanged
-- FX55/FX65: (to be filled in after the quirks test)
+| Keyboard | CHIP-8 key |
+|---|---|
+| 1 2 3 4 | 1 2 3 C |
+| Q W E R | 4 5 6 D |
+| A S D F | 7 8 9 E |
+| Z X C V | A 0 B F |
+
+Console keys:
+- **Space**: pause and resume
+- **N**: while paused, execute one instruction and redraw
+- **Backspace**: reset (reload the program from the start)
+
+Super Pong: **F** starts, **E** serves the ball, **A** and **D** move the paddle.
+Each game uses different keys; see the CHIP-8 Archive description of the game.
+
+## CPU design decisions
+- **8XYA (Team C):** VX = VX rotated left by (VY AND 7) bits. VF is not modified,
+  because the variant sheet defines only VX. VY is read before VX is written,
+  so X = Y works.
+- **8XY1, 8XY2, 8XY3:** VF is set to 0 after the operation (project sheet).
+- **8XY6, 8XYE:** the shift reads VY, and VF receives the bit shifted out.
+- **Flags:** the result and the flag are computed first, VX is written, and VF is
+  written last, so instructions with X = F work correctly.
+- **7XNN:** no carry flag; the result wraps with `& 0xFF`.
+- **DXYN:** the starting position wraps (`% 64`, `% 32`); pixels past the screen
+  edge are clipped. VF = 1 if a lit pixel is turned off.
+- **FX0A:** if no key is pressed, PC is moved back by 2 so the instruction repeats.
+- **FX55 / FX65:** I is increased by X + 1 afterwards (original behaviour).
+  To be confirmed with the quirks test.
+- **Timers:** decreased once per frame (60 Hz), not once per instruction.
+
+## Trace mode
+Tracing prints one line per executed instruction:
+
+`PC=0204 OP=801A I=0000 V=[81 01 00 00 ...]`
+
+PC is the address of the instruction, OP is the opcode, I is the index register
+and V lists V0 to VF. The values are shown **before** the instruction runs, so
+its effect appears on the next line. Turn it on with `--trace`:
+
+`py src\viewer.py tests\variant_test.ch8 --trace`
+
+A program that ends in a jump to itself repeats its last line forever. Close the
+window to stop, or save the output with `> trace.txt`.
+
+## Tests
+| Test | Expected result |
+|---|---|
+| `roms/2-ibm-logo.ch8` | IBM logo appears |
+| `roms/3-corax+.ch8` | Every row shows the pass mark |
+| `roms/4-flags.ch8` | HAPPY, CARRY and OTHER sections all pass |
+| `tests/variant_test.ch8` | Digit 3 (8XYA, VY = 1) |
+| `tests/variant_test_mask.ch8` | Digit 3 (VY = 9, so 9 AND 7 = 1) |
+| `tests/variant_test_zero.ch8` | Digit 1 (VY = 0, no rotation) |
+| `tests/variant_test_vf.ch8` | Digit 5 (VF stays 0x55) |
+
+Details of the 8XYA tests are in `tests/variant_test.md`.
+Run any test with `py src\viewer.py <path>`.
+
+## Project layout
+- `src/cpu.py`: the CHIP-8 CPU (state, fetch, decode, execute, counters)
+- `src/font.py`: built-in font data
+- `src/viewer.py`: window, keyboard, sound, pause/step/reset
+- `src/text_runner.py`: text-mode runner (prints the screen as characters)
+- `roms/`: test ROMs and games
+- `tests/`: our 8XYA test programs and explanation
 
 ## Credits
 - Test ROMs: Timendus chip8-test-suite
