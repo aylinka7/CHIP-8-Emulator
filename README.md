@@ -47,8 +47,7 @@ Each game uses different keys; see the CHIP-8 Archive description of the game.
 - **DXYN:** the starting position wraps (`% 64`, `% 32`); pixels past the screen
   edge are clipped. VF = 1 if a lit pixel is turned off.
 - **FX0A:** if no key is pressed, PC is moved back by 2 so the instruction repeats.
-- **FX55 / FX65:** I is increased by X + 1 afterwards (original behaviour).
-  To be confirmed with the quirks test.
+- **FX55 / FX65:** I is increased by X + 1 afterwards (original behaviour),confirmed by the Timendus quirks test (MEMORY: ON, passes).
 - **Timers:** decreased once per frame (60 Hz), not once per instruction.
 
 ## Trace mode
@@ -75,6 +74,10 @@ window to stop, or save the output with `> trace.txt`.
 | `tests/variant_test_mask.ch8` | Digit 3 (VY = 9, so 9 AND 7 = 1) |
 | `tests/variant_test_zero.ch8` | Digit 1 (VY = 0, no rotation) |
 | `tests/variant_test_vf.ch8` | Digit 5 (VF stays 0x55) |
+## Quirks test result (original CHIP-8)
+VF reset, memory, clipping, shifting and jumping all pass. Display wait is not
+implemented: DXYN draws immediately. This only affects timing, and it keeps the
+instruction counts for the performance analysis unaffected.
 
 Details of the 8XYA tests are in `tests/variant_test.md`.
 Run any test with `py src\viewer.py <path>`.
