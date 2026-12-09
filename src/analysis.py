@@ -37,16 +37,20 @@ def main():
     ap.add_argument("--frames", type=int, default=7200)      # 120 s x 60
     ap.add_argument("--steps-per-frame", type=int, default=11)
     ap.add_argument("--random-keys", action="store_true")
+    ap.add_argument("--keys", default="0123456789ABCDEF")    # CHIP-8 keys the game uses
     ap.add_argument("--trace-out")
     a = ap.parse_args()
 
+    random.seed(1)                                   # makes CXNN reproducible too
+    key_list = [int(c, 16) for c in a.keys]
+    rng = random.Random(1)
+
     chip = Chip8()
     chip.load_rom(a.rom)
-    rng = random.Random(1)
     for frame in range(a.frames):
         if a.random_keys and frame % 10 == 0:
             chip.keys = [False] * 16
-            chip.keys[rng.randrange(16)] = True
+            chip.keys[rng.choice(key_list)] = True
         for _ in range(a.steps_per_frame):
             chip.step()
         chip.tick_timers()
