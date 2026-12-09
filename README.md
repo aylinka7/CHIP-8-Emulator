@@ -17,6 +17,15 @@ Options:
 The window is 640x320: each CHIP-8 pixel is a 10x10 square, drawn in cyan on black.
 The program runs at 60 frames per second and both timers tick once per frame.
 
+**Linux / Ubuntu:** every command in this README is written for Windows
+PowerShell (`py`, backslashes). On Linux, use `python3` and forward slashes
+instead, for example:
+
+```bash
+pip install pygame
+python3 src/viewer.py roms/superpong.ch8
+```
+
 ## Controls
 Keyboard to CHIP-8 key:
 
@@ -97,6 +106,22 @@ Run any test with `py src\viewer.py <path>`.
 
 Each is run for 2 emulated minutes (7200 frames at 60 FPS) with the same
 steps-per-frame setting.
+
+## Cache analysis (Week 3)
+- `src/cache_sim.py`: LRU cache simulator (`block = addr // block_size`,
+  `set = block % num_sets`, `tag = block // num_sets`). Run with no
+  arguments to execute its 4 hand-made self-tests, or
+  `py src\cache_sim.py <trace_file> --size 256 --block-size 8 --ways 2`
+  for a single configuration.
+- `src/run_cache_experiments.py`: sweeps size (16-512B) x block size (2-16B)
+  x ways (1/2/4) over `analysis/traces/*.txt`, writes
+  `analysis/cache_results.csv` (hits, misses, miss_rate, AMAT).
+- `src/make_cache_charts.py`: reads that CSV, saves
+  `analysis/cache_miss_rate_<game>.png` (miss rate vs size, one line per
+  block size, direct-mapped).
+- AMAT = 1 + miss_rate x 40 (miss penalty from the variant sheet).
+- Locality findings (spatial and temporal, with numbers) are in
+  `analysis/cache_notes.md`.
 
 ## Credits
 - Test ROMs: Timendus chip8-test-suite
