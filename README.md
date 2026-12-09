@@ -93,7 +93,7 @@ Run any test with `py src\viewer.py <path>`.
 ## Analysis games (Week 3)
 - `roms/superpong.ch8`: ball and paddle, collision-heavy
 - `roms/spacejam.ch8`: sprite-heavy action
-- `roms/snake.ch8`: logic and arithmetic
+- `roms/mini-lights-out.ch8`: logic and arithmetic (puzzle)
 
 Each is run for 2 emulated minutes (7200 frames at 60 FPS) with the same
 steps-per-frame setting.
