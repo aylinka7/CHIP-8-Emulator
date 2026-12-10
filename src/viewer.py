@@ -13,11 +13,14 @@ BEEP_FREQUENCY = 440
 SAMPLE_RATE = 44100
 
 # keyboard -> CHIP-8 keypad (see README controls table)
+# Mapped by scancode (physical key position), not keycode: keycodes shift with
+# the OS keyboard layout (e.g. K_q is a different key entirely under a
+# Cyrillic layout), while scancodes always mean "the key where QWERTY's Q is".
 KEY_MAP = {
-    pygame.K_1: 0x1, pygame.K_2: 0x2, pygame.K_3: 0x3, pygame.K_4: 0xC,
-    pygame.K_q: 0x4, pygame.K_w: 0x5, pygame.K_e: 0x6, pygame.K_r: 0xD,
-    pygame.K_a: 0x7, pygame.K_s: 0x8, pygame.K_d: 0x9, pygame.K_f: 0xE,
-    pygame.K_z: 0xA, pygame.K_x: 0x0, pygame.K_c: 0xB, pygame.K_v: 0xF,
+    pygame.KSCAN_1: 0x1, pygame.KSCAN_2: 0x2, pygame.KSCAN_3: 0x3, pygame.KSCAN_4: 0xC,
+    pygame.KSCAN_Q: 0x4, pygame.KSCAN_W: 0x5, pygame.KSCAN_E: 0x6, pygame.KSCAN_R: 0xD,
+    pygame.KSCAN_A: 0x7, pygame.KSCAN_S: 0x8, pygame.KSCAN_D: 0x9, pygame.KSCAN_F: 0xE,
+    pygame.KSCAN_Z: 0xA, pygame.KSCAN_X: 0x0, pygame.KSCAN_C: 0xB, pygame.KSCAN_V: 0xF,
 }
 
 
@@ -71,17 +74,17 @@ def main():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            elif event.type == pygame.KEYDOWN and event.key in KEY_MAP:
-                chip.keys[KEY_MAP[event.key]] = True
-            elif event.type == pygame.KEYUP and event.key in KEY_MAP:
-                chip.keys[KEY_MAP[event.key]] = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+            elif event.type == pygame.KEYDOWN and event.scancode in KEY_MAP:
+                chip.keys[KEY_MAP[event.scancode]] = True
+            elif event.type == pygame.KEYUP and event.scancode in KEY_MAP:
+                chip.keys[KEY_MAP[event.scancode]] = False
+            elif event.type == pygame.KEYDOWN and event.scancode == pygame.KSCAN_SPACE:
                 paused = not paused
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_n:
+            elif event.type == pygame.KEYDOWN and event.scancode == pygame.KSCAN_N:
                 if paused:
                     chip.step()
                     draw(screen, chip)   # show the effect even if draw_flag wasn't set
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE:
+            elif event.type == pygame.KEYDOWN and event.scancode == pygame.KSCAN_BACKSPACE:
                 chip = Chip8()
                 chip.load_rom(args.rom)
                 chip.trace = args.trace
