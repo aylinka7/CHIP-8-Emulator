@@ -172,9 +172,6 @@ Raw output is in `analysis/*_results.txt`, memory traces in `analysis/traces/`
 (one hex address per line: instruction fetches, sprite reads, FX33, FX55, FX65).
 Charts are `analysis/instruction_mix.png` and `analysis/cpi_pipeline.png`.
 
-### Cache simulation
-(Aylin to fill in: how to run `cache_sim.py`, parameters, results.)
-
 ## Project layout
 - `src/cpu.py`: the CHIP-8 CPU (state, fetch, decode, execute, counters)
 - `src/font.py`: built-in font data

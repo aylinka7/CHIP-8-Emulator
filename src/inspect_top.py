@@ -68,3 +68,5 @@ for game, keys in GAMES:
         for a in range(max(0x200, pc - 6), pc + 10, 2):
             o = (chip.memory[a] << 8) | chip.memory[a + 1]
             print(f"    {a:03X}: {o:04X}  {mnem(o)}" + ("   <--" if a == pc else ""))
+            
+    
